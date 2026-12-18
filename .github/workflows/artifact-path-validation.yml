@@ -1,0 +1,39 @@
+name: Container artifact round trip
+on:
+  push:
+    branches: [validate/artifact-paths]
+permissions:
+  contents: read
+jobs:
+  artifacts:
+    runs-on: ubuntu-24.04-arm
+    container: ros:lyrical
+    steps:
+      - name: Prepare a real Debian archive and build-result fixtures
+        run: |
+          mkdir -p ros2_ws/log ros2_ws/debian_dir ros2_ws/src/sample/.obj-aarch64-linux-gnu/test_results
+          mkdir -p /tmp/artifact-package/DEBIAN
+          printf 'Package: qrb-artifact-path-check\nVersion: 1.0\nArchitecture: all\nMaintainer: CI <ci@example.invalid>\nDescription: Artifact transfer regression fixture\n' > /tmp/artifact-package/DEBIAN/control
+          dpkg-deb --build /tmp/artifact-package ros2_ws/debian_dir/path-check.deb
+          printf 'build result fixture\n' > ros2_ws/log/build.log
+          printf '<testsuite tests="0"/>\n' > ros2_ws/src/sample/.obj-aarch64-linux-gnu/test_results/results.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: container-artifact-path-check
+          path: |
+            ros2_ws/log
+            ros2_ws/debian_dir
+            ros2_ws/src/**/test_results
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        with:
+          name: container-artifact-path-check
+          path: downloaded
+      - name: Verify all three artifact types survive the round trip
+        run: |
+          test -f downloaded/log/build.log
+          test -f downloaded/debian_dir/path-check.deb
+          test -f downloaded/src/sample/.obj-aarch64-linux-gnu/test_results/results.xml
+          dpkg-deb --info downloaded/debian_dir/path-check.deb
+          cmp ros2_ws/debian_dir/path-check.deb downloaded/debian_dir/path-check.deb
