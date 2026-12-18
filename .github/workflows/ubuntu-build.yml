@@ -150,9 +150,10 @@ jobs:
         with:
           name: ubuntu-build-results-${{ inputs.ros-distro }}
           path: |
-            ${{ env.ROS_WS }}/log
-            ${{ env.ROS_WS }}/debian_dir
-            ${{ env.ROS_SRC }}/**/test_results
+            ros2_ws/log
+            ros2_ws/debian_dir
+            ros2_ws/src/**/test_results
+          include-hidden-files: true
           if-no-files-found: ignore
 
       - name: Stage build artifacts for publishing
