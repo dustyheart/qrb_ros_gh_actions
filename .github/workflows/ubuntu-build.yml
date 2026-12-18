@@ -148,7 +148,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ubuntu-build-results
+          name: ubuntu-build-results-${{ inputs.ros-distro }}
           path: |
             ${{ env.ROS_WS }}/log
             ${{ env.ROS_WS }}/debian_dir
